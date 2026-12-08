@@ -9,6 +9,8 @@ Free POS runs on a single machine with an embedded database and is used from any
 ![H2](https://img.shields.io/badge/Database-H2%20(embedded)-1F5FA8)
 ![Frontend](https://img.shields.io/badge/Frontend-Vanilla%20JS%2C%20no%20build-F7DF1E?logo=javascript&logoColor=black)
 ![Tests](https://img.shields.io/badge/tests-10%20passing-22803A)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+[![Latest release](https://img.shields.io/github/v/release/Nilina2002/free-pos)](https://github.com/Nilina2002/free-pos/releases/latest)
 
 ![Register screen](docs/images/register.jpg)
 
@@ -89,11 +91,20 @@ Free POS runs on a single machine with an embedded database and is used from any
 
 ## Quick start
 
-### Requirements
-- **JDK 20** (the Gradle toolchain is set to Java 20)
-- Nothing else. Gradle is provided by the wrapper, and the database is embedded.
+### For shop owners: download and run (Windows)
 
-### Run
+1. Install **Java 21** (free) from [Adoptium](https://adoptium.net/temurin/releases/?version=21). Choose Windows, `.msi`, and turn on *Add to PATH* during setup.
+2. Download **`free-pos-<version>-windows.zip`** from the [latest release](https://github.com/Nilina2002/free-pos/releases/latest).
+3. Extract it to a folder you will keep, e.g. `C:\FreePOS`.
+4. Double-click **`start.bat`**. The browser opens at `http://localhost:8090` once the server is ready. Keep the black window open while you work; close it to stop.
+
+Your data is saved in the `data` folder next to `start.bat`. To upgrade, replace `free-pos.jar` and `start.bat` but keep `data`. On macOS or Linux, run `java -jar free-pos.jar` in the extracted folder.
+
+> The launcher checks for Java, opens the browser for you, detects a copy that is already running, and turns the H2 database console off. Set the environment variable `FREEPOS_PORT` to use a port other than 8090.
+
+### For developers: run from source
+
+**Requirements:** JDK 20 or newer (the Gradle toolchain targets Java 20). Nothing else: Gradle comes with the wrapper, and the database is embedded.
 
 ```bash
 cd backend
@@ -108,15 +119,17 @@ Open **http://localhost:8090**. That's the whole setup.
 3. **Shift:** count the drawer and open a shift.
 4. **Register:** start selling.
 
-### Build a standalone jar
+### Build a standalone jar or a release zip
 
 ```bash
 cd backend
-./gradlew bootJar
-java -jar build/libs/v1-0.0.1-SNAPSHOT.jar
+./gradlew bootJar       # -> build/libs/free-pos.jar
+java -jar build/libs/free-pos.jar
+
+./gradlew releaseZip    # -> build/distributions/free-pos-<version>-windows.zip
 ```
 
-The database file is created in `./data/` relative to the folder you start the jar from.
+The jar creates its database in `./data/`, relative to the folder you start it from. The release zip bundles `free-pos.jar`, `start.bat` (from `packaging/windows/`), `READ-ME-FIRST.txt` and `LICENSE`. The version comes from `version` in `backend/build.gradle`.
 
 ---
 
@@ -299,7 +312,9 @@ free-pos/
 │   ├── app.js
 │   ├── style.css
 │   └── customer.html                 # customer-facing display
-└── docs/images/                      # README screenshots
+├── packaging/                        # release launcher (start.bat) and quick-start notes
+├── docs/images/                      # README screenshots
+└── LICENSE                           # MIT
 ```
 
 ### Data model
@@ -526,4 +541,4 @@ The tests run against an **in-memory** database (`src/test/resources/application
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved by the author. Add a `LICENSE` file (for example MIT or Apache-2.0) before distributing.
+Released under the [MIT License](LICENSE). You may use, copy, modify and distribute it, including in commercial shops, as long as the copyright notice is kept.

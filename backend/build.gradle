@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.freepos'
-version = '0.0.1-SNAPSHOT'
+version = '0.1.0'
 
 java {
 	toolchain {
@@ -42,5 +42,25 @@ tasks.named('test') {
 tasks.named('processResources') {
 	from(rootProject.file('../frontend')) {
 		into 'static'
+	}
+}
+
+// Self-contained jar named free-pos.jar (used by the release zip).
+tasks.named('bootJar') {
+	archiveFileName = 'free-pos.jar'
+}
+
+// Windows release: ./gradlew releaseZip  ->  build/distributions/free-pos-<version>-windows.zip
+tasks.register('releaseZip', Zip) {
+	group = 'distribution'
+	description = 'Packages free-pos.jar with start.bat, the license and quick-start notes.'
+	dependsOn 'bootJar'
+	archiveFileName = "free-pos-${project.version}-windows.zip"
+	destinationDirectory = layout.buildDirectory.dir('distributions')
+	into("free-pos-${project.version}") {
+		from(tasks.named('bootJar'))
+		from(rootProject.file('../packaging/windows/start.bat'))
+		from(rootProject.file('../packaging/READ-ME-FIRST.txt'))
+		from(rootProject.file('../LICENSE'))
 	}
 }

@@ -1,0 +1,36 @@
+FREE POS - quick start
+======================
+
+1. Install Java 21 (free) if you don't have it:
+   https://adoptium.net/temurin/releases/?version=21
+   Pick Windows, .msi installer. During setup turn on "Add to PATH".
+
+2. Extract this whole zip into a folder you will keep, for example
+   C:\FreePOS   (not inside Downloads or a temporary folder).
+
+3. Double-click start.bat. Your browser opens at http://localhost:8090
+   Keep the black window open while you use the POS. Close it to stop.
+
+4. First steps inside the app:
+   Staff    -> add your cashiers
+   Products -> add products or "Import CSV"
+   Shift    -> count the drawer and open a shift
+   Register -> start selling
+
+Other computers on the same network can use the POS too:
+open http://<this-computer's-IP>:8090 in their browser
+(allow Java through Windows Firewall when asked).
+
+YOUR DATA
+All sales, products and shifts are stored in the "data" folder next to
+start.bat. Back it up regularly: close start.bat, then copy the folder.
+To upgrade, replace free-pos.jar and start.bat but KEEP the data folder.
+
+SECURITY
+This version has no login. Anyone who can open the page can make sales,
+refunds and close shifts. Only use it on a network you trust.
+
+Mac / Linux: run   java -jar free-pos.jar   in this folder.
+
+Full documentation: https://github.com/Nilina2002/free-pos
+License: MIT (see LICENSE)
