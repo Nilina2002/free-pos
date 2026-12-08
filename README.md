@@ -225,7 +225,7 @@ Invalid rows are skipped and listed by row number. Valid rows are still imported
 
 Dates in reports use the **server's time zone**.
 
-### Store: top of `backend/src/main/resources/static/app.js`
+### Store: top of `frontend/app.js`
 
 ```js
 const STORE = {
@@ -253,7 +253,7 @@ customer.html  ◀──BroadcastChannel── register tab
 |---|---|
 | Backend | Spring Boot 4.2, Spring Web MVC, Spring Data JPA / Hibernate, Jakarta Validation, Lombok |
 | Database | H2, embedded, stored in a file |
-| Frontend | Plain HTML, CSS and JavaScript served from `static/`. No framework, no build step, no dependencies |
+| Frontend | Plain HTML, CSS and JavaScript in `frontend/`. No framework, no npm, no dependencies |
 | Tests | JUnit 5 with `@SpringBootTest` against an in-memory H2 |
 
 ### Design decisions
@@ -262,6 +262,17 @@ customer.html  ◀──BroadcastChannel── register tab
 - **Concurrency:** checkout, void and return take pessimistic row locks on the products they touch.
 - **Refunds:** a refund is the line price × quantity × (total ÷ subtotal). The final return on a sale absorbs any rounding, so total refunds always equal the amount paid.
 - **Errors:** every error returns one JSON shape (see [Errors](#errors)), and the UI shows the server's message as-is.
+
+### How the frontend is served
+
+The UI lives in `frontend/`, separate from the Java code, but there is still only **one server to run**:
+
+| Situation | Where the UI comes from |
+|---|---|
+| Development (`gradlew bootRun`, or the IDE, with `backend/` as the working directory) | Straight from `../frontend/`. Save a file, refresh the browser, and the change is there with no rebuild. |
+| Packaged jar (`gradlew bootJar`) | Gradle's `processResources` copies `frontend/` into the jar as `static/`, so the jar is self-contained and runs from anywhere. |
+
+Both are set up in `backend/build.gradle` (the copy) and `spring.web.resources.static-locations` in `application.properties` (live files first, then the packaged copy). Because the UI and the API share one origin, no CORS setup is needed.
 
 ### Project structure
 
@@ -281,15 +292,14 @@ free-pos/
 │       │   ├── shift/                # shifts, pay-ins/outs, Z-report
 │       │   └── report/               # hourly sales, top products, quick keys
 │       ├── main/resources/
-│       │   ├── application.properties
-│       │   └── static/               # the web UI
-│       │       ├── index.html
-│       │       ├── app.js
-│       │       ├── style.css
-│       │       └── customer.html     # customer-facing display
+│       │   └── application.properties
 │       └── test/                     # service tests (in-memory DB)
-├── docs/images/                      # README screenshots
-└── frontend/                         # empty placeholder; the UI lives in static/
+├── frontend/                         # the web UI (served by the backend)
+│   ├── index.html
+│   ├── app.js
+│   ├── style.css
+│   └── customer.html                 # customer-facing display
+└── docs/images/                      # README screenshots
 ```
 
 ### Data model
@@ -508,7 +518,7 @@ The tests run against an **in-memory** database (`src/test/resources/application
 ## Contributing
 
 1. Fork the repository and create a feature branch.
-2. Keep the UI dependency-free. New screens go in `static/` as plain HTML, CSS and JS.
+2. Keep the UI dependency-free. New screens go in `frontend/` as plain HTML, CSS and JS.
 3. Put business rules in the service layer and throw `BusinessRuleException` with a message a cashier can understand. It is shown to them as-is.
 4. Add or extend tests under `backend/src/test`, and run `./gradlew test` before opening a pull request.
 

@@ -36,3 +36,11 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// The web UI lives in ../frontend. Package it as Spring Boot static content
+// so the jar serves it at "/" with no separate frontend server.
+tasks.named('processResources') {
+	from(rootProject.file('../frontend')) {
+		into 'static'
+	}
+}
