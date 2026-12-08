@@ -1,0 +1,21 @@
+# Build output
+build/
+out/
+.gradle/
+
+# Local database — contains live shop data, never commit
+backend/data/
+*.mv.db
+*.trace.db
+
+# IDE / tooling
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.github/modernize/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer display</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    background: #1d2329;
+    color: #e8ecef;
+    font: 18px/1.35 "Segoe UI", Tahoma, Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    cursor: none;
+  }
+  header { padding: 14px 24px; font-weight: 700; letter-spacing: 2px; border-bottom: 3px solid #1f5fa8; background: #262d34; }
+  main { flex: 1; display: grid; grid-template-columns: 1fr 40%; min-height: 0; }
+  .items { overflow: hidden; padding: 12px 24px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .row { display: flex; gap: 16px; padding: 8px 0; border-bottom: 1px solid #333c45; font-size: 22px; }
+  .row .q { width: 48px; color: #9aa6b2; }
+  .row .n { flex: 1; }
+  .row:last-child { color: #fff; font-weight: 600; }
+  .side { background: #262d34; display: flex; flex-direction: column; justify-content: center; padding: 32px; gap: 12px; }
+  .line { display: flex; justify-content: space-between; color: #9aa6b2; font-size: 22px; }
+  .total { border-top: 1px solid #44505b; padding-top: 14px; margin-top: 6px; }
+  .total .label { font-size: 18px; letter-spacing: 2px; color: #9aa6b2; }
+  .total .amt { font-size: 72px; font-weight: 700; color: #fff; line-height: 1.1; }
+  .center { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+  .center .big { font-size: 64px; font-weight: 700; color: #fff; }
+  .center .sub { font-size: 26px; color: #9aa6b2; }
+  .change { font-size: 48px; color: #8fd19e; font-weight: 700; }
+</style>
+</head>
+<body>
+<header id="store">FREE POS</header>
+<main id="main"></main>
+<script>
+  'use strict';
+  const main = document.getElementById('main');
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function render(s) {
+    if (s.store) document.getElementById('store').textContent = s.store;
+    if (s.type === 'cart') {
+      const rows = s.lines.slice(-12).map((l) =>
+        `<div class="row"><span class="q">${l.qty}&times;</span><span class="n">${esc(l.name)}</span><span>${esc(l.amount)}</span></div>`).join('');
+      main.innerHTML = `
+        <div class="items">${rows}</div>
+        <div class="side">
+          <div class="line"><span>Subtotal</span><span>${esc(s.subtotal)}</span></div>
+          ${s.discount ? `<div class="line"><span>Discount</span><span>-${esc(s.discount)}</span></div>` : ''}
+          <div class="total"><div class="label">TOTAL</div><div class="amt">${esc(s.total)}</div></div>
+        </div>`;
+    } else if (s.type === 'paid') {
+      main.innerHTML = `<div class="center">
+        <div class="sub">Paid ${esc(s.total)}</div>
+        ${s.change ? `<div class="sub">Your change</div><div class="change">${esc(s.change)}</div>` : ''}
+        <div class="big">Thank you</div></div>`;
+    } else {
+      main.innerHTML = '<div class="center"><div class="big">Welcome</div><div class="sub">Your items will appear here</div></div>';
+    }
+  }
+
+  render({ type: 'idle' });
+  if ('BroadcastChannel' in window) {
+    const ch = new BroadcastChannel('freepos-display');
+    ch.onmessage = (e) => render(e.data || {});
+    ch.postMessage({ type: 'hello' });
+  } else {
+    main.innerHTML = '<div class="center"><div class="sub">This browser does not support the customer display.</div></div>';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free POS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">FREE POS</div>
+  <nav class="tabs" id="tabs">
+    <button data-view="register" class="active">Register</button>
+    <button data-view="products">Products</button>
+    <button data-view="sales">Sales</button>
+    <button data-view="shift">Shift</button>
+    <button data-view="staff">Staff</button>
+  </nav>
+  <div class="top-right">
+    <button class="top-btn" id="shiftBadge" title="Shift status">No shift</button>
+    <button class="top-btn" id="displayBtn" title="Open a second window for the customer to see">Customer display</button>
+    <label for="cashierSelect">Cashier</label>
+    <select id="cashierSelect"></select>
+  </div>
+</header>
+
+<main>
+  <!-- ============ REGISTER ============ -->
+  <section id="view-register" class="view active">
+    <div class="notice hidden" id="noShiftNotice">
+      No shift is open, so cash in the drawer is not being tracked.
+      <button class="btn btn-sm" data-goto="shift">Open shift</button>
+    </div>
+    <div class="register">
+      <div class="panel cart-panel">
+        <div class="scan-row">
+          <div class="scan-wrap">
+            <input id="scanInput" type="text" autocomplete="off"
+                   placeholder="Scan barcode or type name.  3*code adds three  [F2]">
+            <ul id="lookupList" class="lookup hidden"></ul>
+          </div>
+          <button class="btn" id="holdBtn" title="Park this sale and serve the next customer [F4]">Hold [F4]</button>
+          <button class="btn" id="recallBtn" title="Resume a parked sale [F6]">Recall [F6] <span class="count" id="heldCount">0</span></button>
+        </div>
+
+        <div class="quick-head">
+          <span>Quick keys</span>
+          <button class="link" id="quickToggle">Hide</button>
+        </div>
+        <div class="tiles" id="tiles"></div>
+
+        <div class="table-wrap">
+          <table class="grid" id="cartTable">
+            <thead>
+              <tr><th class="num">#</th><th>Item</th><th class="num">Price</th><th class="qty">Qty</th><th class="num">Amount</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div id="cartEmpty" class="empty">No items. Scan a barcode, search, or tap a quick key.</div>
+        </div>
+        <div class="cart-foot">
+          <span id="cartCount">0 items</span>
+          <span class="hint">Empty search box: <kbd>+</kbd>/<kbd>-</kbd> change last item, <kbd>Del</kbd> removes it</span>
+          <button class="btn" id="clearCartBtn">Clear sale [Esc]</button>
+        </div>
+      </div>
+
+      <div class="panel pay-panel">
+        <dl class="totals">
+          <dt>Subtotal</dt><dd id="subtotal">0.00</dd>
+          <dt><label for="discountInput">Discount</label></dt>
+          <dd class="disc">
+            <input id="discountInput" type="number" min="0" step="0.01" placeholder="0.00">
+            <button class="btn btn-sm" id="discPctBtn" title="Enter discount as a percentage">%</button>
+          </dd>
+        </dl>
+        <div class="grand">
+          <span>TOTAL</span>
+          <span id="grandTotal">0.00</span>
+        </div>
+
+        <div class="field-label">Payment</div>
+        <div class="seg" id="paySeg">
+          <button data-method="CASH" class="active">Cash</button>
+          <button data-method="CARD">Card</button>
+          <button data-method="SPLIT">Split</button>
+        </div>
+
+        <div id="splitBox" class="hidden">
+          <label class="field-label" for="cardInput">On card</label>
+          <input id="cardInput" class="mid-input" type="number" min="0" step="0.01" placeholder="0.00">
+          <div class="due-row"><span>Cash due</span><span id="cashDue">0.00</span></div>
+        </div>
+
+        <div id="cashBox">
+          <label class="field-label" for="tenderedInput">Cash received</label>
+          <input id="tenderedInput" class="big-input" type="number" min="0" step="0.01" placeholder="0.00">
+          <div class="quick" id="quickCash"></div>
+          <div class="change-row"><span>Change</span><span id="changeDue">0.00</span></div>
+          <div class="breakdown" id="changeBreakdown"></div>
+        </div>
+
+        <div id="payError" class="error-msg"></div>
+        <button class="btn btn-pay" id="payBtn" disabled>PAY [F9]</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRODUCTS ============ -->
+  <section id="view-products" class="view">
+    <div class="toolbar">
+      <input id="productSearch" type="text" placeholder="Search by name or barcode">
+      <label class="check"><input type="checkbox" id="lowStockOnly"> Low stock only</label>
+      <span class="spacer"></span>
+      <button class="btn" id="exportBtn">Export CSV</button>
+      <button class="btn" id="importBtn">Import CSV</button>
+      <input type="file" id="importFile" accept=".csv,text/csv" class="hidden">
+      <button class="btn btn-primary" id="newProductBtn">New product</button>
+    </div>
+    <div class="panel">
+      <table class="grid" id="productTable">
+        <thead>
+          <tr><th>Name</th><th>Barcode</th><th class="num">Price</th><th class="num">Stock</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="pager" id="productPager"></div>
+    </div>
+  </section>
+
+  <!-- ============ SALES ============ -->
+  <section id="view-sales" class="view">
+    <div class="toolbar">
+      <button class="btn" id="salesPrevDay" title="Previous day">&lsaquo;</button>
+      <input id="salesDate" type="date">
+      <button class="btn" id="salesNextDay" title="Next day">&rsaquo;</button>
+      <button class="btn" id="salesTodayBtn">Today</button>
+      <span class="spacer"></span>
+      <input id="receiptLookup" type="text" placeholder="Receipt # (for returns)" style="width:180px">
+      <button class="btn" id="receiptLookupBtn">Open</button>
+    </div>
+    <div class="summary" id="salesSummary"></div>
+    <div class="reports">
+      <div class="panel">
+        <div class="panel-title">Sales by hour</div>
+        <div class="bars" id="hourly"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Top products</div>
+        <table class="grid compact" id="topTable">
+          <thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <table class="grid clickable" id="salesTable">
+        <thead>
+          <tr><th>Receipt</th><th>Time</th><th>Cashier</th><th>Payment</th><th class="num">Total</th><th class="num">Refunded</th><th>Status</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div id="salesEmpty" class="empty hidden">No sales on this date.</div>
+    </div>
+  </section>
+
+  <!-- ============ SHIFT ============ -->
+  <section id="view-shift" class="view">
+    <div id="shiftClosed" class="shift-layout hidden">
+      <form class="panel form" id="openShiftForm">
+        <h3>Open a shift</h3>
+        <p class="muted">Count the cash in the drawer before you start. Takings are tracked against this float.</p>
+        <div class="counter" data-counter="open"></div>
+        <label>Opening float<input name="openingFloat" type="number" min="0" step="0.01" required></label>
+        <div class="error-msg" data-error></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Open shift</button></div>
+      </form>
+    </div>
+
+    <div id="shiftOpen" class="shift-layout hidden">
+      <div class="panel">
+        <div class="panel-title">Current shift <span class="muted" id="shiftSince"></span></div>
+        <div id="shiftLive" class="report-body"></div>
+      </div>
+      <div class="side-stack">
+        <form class="panel form" id="cashForm">
+          <h3>Pay in / pay out</h3>
+          <div class="seg small" id="cashTypeSeg">
+            <button type="button" data-type="PAY_OUT" class="active">Pay out</button>
+            <button type="button" data-type="PAY_IN">Pay in</button>
+          </div>
+          <div class="two">
+            <label>Amount<input name="amount" type="number" min="0.01" step="0.01" required></label>
+            <label>Reason<input name="reason" maxlength="200" required placeholder="e.g. Milk supplier"></label>
+          </div>
+          <div class="error-msg" data-error></div>
+          <div class="form-actions"><button class="btn" type="submit">Record</button></div>
+        </form>
+        <form class="panel form" id="closeShiftForm">
+          <h3>Close shift</h3>
+          <p class="muted">Count the drawer. The expected amount stays hidden so it can't sway the count.</p>
+          <div class="counter" data-counter="close"></div>
+          <label>Counted cash<input name="countedCash" type="number" min="0" step="0.01" required></label>
+          <label>Note<input name="note" maxlength="300" placeholder="Optional"></label>
+          <div class="error-msg" data-error></div>
+          <div class="form-actions"><button class="btn btn-danger" type="submit">Close shift &amp; print report</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <div class="panel-title">Recent shifts</div>
+      <table class="grid clickable" id="shiftTable">
+        <thead><tr><th>#</th><th>Opened</th><th>Closed</th><th>By</th><th class="num">Net sales</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Over / short</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ STAFF ============ -->
+  <section id="view-staff" class="view">
+    <div class="staff-layout">
+      <div class="panel">
+        <table class="grid" id="staffTable">
+          <thead><tr><th>Name</th><th>Role</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div id="staffEmpty" class="empty hidden">No staff yet. Add one to record who made each sale.</div>
+      </div>
+      <form class="panel form" id="staffForm">
+        <h3 id="staffFormTitle">Add staff member</h3>
+        <input type="hidden" name="id">
+        <label>Name<input name="name" required maxlength="100"></label>
+        <label>Role
+          <select name="role">
+            <option value="CASHIER">Cashier</option>
+            <option value="MANAGER">Manager</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </label>
+        <div class="error-msg" data-error></div>
+        <div class="form-actions">
+          <button type="button" class="btn" id="staffCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="statusbar">
+  <span id="statusMsg">Ready</span>
+  <span class="keys">F2 Search &nbsp; F4 Hold &nbsp; F6 Recall &nbsp; F9 Pay &nbsp; Esc Clear</span>
+  <button class="link" id="soundBtn">Sound: on</button>
+  <span id="clock"></span>
+</footer>
+
+<!-- Product editor -->
+<dialog id="productDialog">
+  <form method="dialog" class="form" id="productForm">
+    <h3 id="productFormTitle">New product</h3>
+    <input type="hidden" name="id">
+    <label>Name<input name="name" required maxlength="120"></label>
+    <label>Barcode<input name="barcode" maxlength="64" placeholder="Scan or type; optional"></label>
+    <div class="two">
+      <label>Price<input name="price" type="number" min="0" step="0.01" required></label>
+      <label>Stock<input name="stockQuantity" type="number" min="0" step="1" required></label>
+    </div>
+    <label>Description<textarea name="description" rows="2" maxlength="500"></textarea></label>
+    <label class="check"><input type="checkbox" name="active" checked> Available for sale</label>
+    <div class="error-msg" data-error></div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-danger left" id="productDelete">Delete</button>
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Stock receive / adjust + history -->
+<dialog id="stockDialog" class="wide">
+  <div class="form">
+    <h3 id="stockTitle">Stock</h3>
+    <div class="stock-now">In stock: <b id="stockNow">0</b></div>
+    <form id="stockForm" class="stock-form">
+      <div class="seg small" id="stockTypeSeg">
+        <button type="button" data-type="RECEIVE" class="active">Receive delivery</button>
+        <button type="button" data-type="ADJUST">Adjust (+/-)</button>
+      </div>
+      <div class="two">
+        <label><span id="stockQtyLabel">Units received</span><input name="quantity" type="number" step="1" required></label>
+        <label>Reason / supplier<input name="reason" maxlength="200" placeholder="Optional for deliveries"></label>
+      </div>
+      <div class="error-msg" data-error></div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
+    </form>
+    <div class="panel-title flat">History</div>
+    <div class="history-wrap">
+      <table class="grid compact" id="stockHistory">
+        <thead><tr><th>When</th><th>Type</th><th class="num">Change</th><th class="num">Balance</th><th>Note</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="form-actions"><button type="button" class="btn" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<!-- Receipt / sale detail -->
+<dialog id="receiptDialog" class="printable">
+  <div id="receipt" class="receipt"></div>
+  <div class="error-msg" id="receiptError"></div>
+  <div class="form-actions no-print">
+    <button type="button" class="btn btn-danger" id="voidBtn">Void</button>
+    <button type="button" class="btn left" id="returnBtn">Return items</button>
+    <button type="button" class="btn" id="printBtn">Print</button>
+    <button type="button" class="btn btn-primary" data-close>Close</button>
+  </div>
+</dialog>
+
+<!-- Return items -->
+<dialog id="returnDialog" class="wide">
+  <form class="form" id="returnForm">
+    <h3 id="returnTitle">Return items</h3>
+    <table class="grid compact" id="returnTable">
+      <thead><tr><th>Item</th><th class="num">Paid each</th><th class="num">Can return</th><th class="qty">Return</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="two">
+      <label>Refund as
+        <select name="refundMethod">
+          <option value="CASH">Cash</option>
+          <option value="CARD">Card</option>
+        </select>
+      </label>
+      <label>Reason<input name="reason" maxlength="200" placeholder="e.g. Damaged, wrong size"></label>
+    </div>
+    <div class="refund-total">Refund: <b id="refundTotal">0.00</b></div>
+    <div class="error-msg" data-error></div>
+    <div class="form-actions">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary">Refund</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Held sales -->
+<dialog id="heldDialog">
+  <div class="form">
+    <h3>Held sales</h3>
+    <div id="heldList" class="held-list"></div>
+    <div class="form-actions"><button type="button" class="btn" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<!-- Shift / Z report -->
+<dialog id="reportDialog" class="printable">
+  <div id="reportBody" class="receipt"></div>
+  <div class="form-actions no-print">
+    <button type="button" class="btn" id="reportPrint">Print</button>
+    <button type="button" class="btn btn-primary" data-close>Close</button>
+  </div>
+</dialog>
+
+<!-- Import result -->
+<dialog id="importDialog">
+  <div class="form">
+    <h3>Import result</h3>
+    <div id="importBody"></div>
+    <div class="form-actions"><button type="button" class="btn btn-primary" data-close>OK</button></div>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
